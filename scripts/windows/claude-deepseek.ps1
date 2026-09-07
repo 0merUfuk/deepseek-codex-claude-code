@@ -3,10 +3,11 @@
 Launches Claude Code against DeepSeek's Anthropic-compatible endpoint.
 
 .DESCRIPTION
-Normal `claude` is untouched: every DeepSeek-specific variable here is set
-only in this process's environment ($env:, not [Environment]::SetEnvironmentVariable
-with a persisted scope), so nothing survives past this process and its
-children. Mirrors scripts/claude-deepseek (macOS/Linux).
+Every DeepSeek-specific variable here is set only in this process's environment
+($env:, not [Environment]::SetEnvironmentVariable with a persisted scope).
+Claude Code has nevertheless persisted a model alias once; the settings
+mitigation below held in repeated tests, but the setup guide requires a
+post-run check of normal settings. Mirrors scripts/claude-deepseek (macOS/Linux).
 #>
 $ErrorActionPreference = 'Stop'
 
@@ -46,14 +47,24 @@ $env:CLAUDE_CODE_SUBAGENT_MODEL = "deepseek-v4-flash"
 $env:CLAUDE_CODE_EFFORT_LEVEL = "max"
 $env:CLAUDE_CODE_AUTO_COMPACT_WINDOW = "786432"
 
-# Keep provider credentials out of shell commands, hooks, and MCP subprocesses.
-$env:CLAUDE_CODE_SUBPROCESS_ENV_SCRUB = "1"
+# Keep provider credentials out of shell commands, hooks, and MCP subprocesses
+# — except Claude Code refuses to combine this hardening with bypass-permissions
+# mode. When this launch is asked for --dangerously-skip-permissions, opt out of
+# the scrub for that run only (normal runs keep it). Bypass + no scrub means the
+# model can run any command with full env visibility — that's the tradeoff of
+# choosing bypass mode with a third-party model.
+$deepseekEnvScrub = "1"
+if ($args -contains "--dangerously-skip-permissions") {
+    $deepseekEnvScrub = "0"
+}
+$env:CLAUDE_CODE_SUBPROCESS_ENV_SCRUB = $deepseekEnvScrub
 
 # modelPicker/replaceBuiltInOptions hides native models so one can't be
 # picked while ANTHROPIC_BASE_URL points at DeepSeek (DeepSeek can silently
 # remap a native name to a different model instead of failing).
-# switchModelsOnFlag:false stops a DeepSeek model id from leaking into the
-# NORMAL settings.json — scoped to this session only. Details: docs/sources.md.
+# switchModelsOnFlag:false mitigates an observed DeepSeek model-id write into
+# NORMAL settings.json. It held across repeated tests but is not a guarantee;
+# verify the file after use. Details: docs/sources.md.
 $deepseekSettings = '{"switchModelsOnFlag":false,"modelPicker":{"replaceBuiltInOptions":true,"options":[{"model":"deepseek-v4-pro[1m]","label":"DeepSeek V4 Pro","description":"High-capability DeepSeek model, 1M context"},{"model":"deepseek-v4-flash","label":"DeepSeek V4 Flash","description":"Fast/lightweight DeepSeek model"}]}}'
 
 claude --settings $deepseekSettings @args
