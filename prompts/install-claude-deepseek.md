@@ -37,20 +37,22 @@ claude-deepseek
 
 ## Current reference values
 
-As of when this prompt was written, DeepSeek documents something close to:
+As of when this prompt was last updated (2026-09-12, following DeepSeek-V4.1-Flash's 2026-09-10 release), DeepSeek documents something close to:
 
 ```text
 ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic
-ANTHROPIC_MODEL=deepseek-v4-pro[1m]
-ANTHROPIC_DEFAULT_OPUS_MODEL=deepseek-v4-pro[1m]
-ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-v4-pro[1m]
-ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-v4-flash
-CLAUDE_CODE_SUBAGENT_MODEL=deepseek-v4-flash
+ANTHROPIC_MODEL=deepseek-flash[1m]
+ANTHROPIC_DEFAULT_OPUS_MODEL=deepseek-flash[1m]
+ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-flash[1m]
+ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-flash
+CLAUDE_CODE_SUBAGENT_MODEL=deepseek-flash
 CLAUDE_CODE_EFFORT_LEVEL=max
 CLAUDE_CODE_AUTO_COMPACT_WINDOW=786432
 ```
 
-**Don't assume the `[1m]` suffix is doc noise — check the wire, not the docs.** It's a real Claude Code client convention that unlocks the model's real large context window; stripping it makes Claude Code assume 200,000 tokens and defeats `CLAUDE_CODE_AUTO_COMPACT_WINDOW` above. Verify by sending a request and inspecting what actually goes out, rather than trusting a doc paraphrase:
+**Do not assume these values are still current — this prompt is a snapshot, not a live source.** Before using them: check DeepSeek's current official Claude Code integration doc yourself; confirm the canonical model ID against DeepSeek's current Models & Pricing page rather than reusing a value from this prompt or from memory; and if the model ID has a bracketed suffix like `[1m]` in DeepSeek's docs, don't assume it's rendering noise or that it's still required — verify both by checking what actually goes out on the wire. `deepseek-v4-flash` and `deepseek-v4-flash-vision-exp` are retired legacy IDs as of this writing (temporarily aliased, not active models) — don't reintroduce a retired ID just because an older version of this prompt or an old blog post mentions it. If DeepSeek has since consolidated or split its model lineup again, prefer their current catalog over this snapshot.
+
+**Don't assume a bracketed suffix is doc noise — check the wire, not the docs.** It's a real Claude Code client convention that unlocks the model's real large context window; stripping it makes Claude Code assume 200,000 tokens and defeats `CLAUDE_CODE_AUTO_COMPACT_WINDOW` above. Verify by sending a request and inspecting what actually goes out, rather than trusting a doc paraphrase. (Re-verified for `deepseek-flash[1m]` on 2026-09-12: the suffix is stripped before the wire but still triggers the `context-1m` beta header — see `docs/sources.md`. A `[claude-code:unrecognized_model]` log line is expected and cosmetic for any third-party suffixed model string; it does not mean the suffix failed.)
 
 ```bash
 ANTHROPIC_LOG=debug claude -p "hi" 2>&1 | grep -E "model:|anthropic-beta"

@@ -35,15 +35,22 @@ Remove-Variable token
 
 $env:ANTHROPIC_BASE_URL = "https://api.deepseek.com/anthropic"
 
-# "[1m]" is a real, load-bearing Claude Code convention, not doc noise —
-# it unlocks the real context window. See docs/sources.md for how that was
-# verified. No "flash[1m]"/"haiku[1m]" variant exists, so that tier below
-# correctly has no suffix.
-$env:ANTHROPIC_MODEL = "deepseek-v4-pro[1m]"
-$env:ANTHROPIC_DEFAULT_OPUS_MODEL = "deepseek-v4-pro[1m]"
-$env:ANTHROPIC_DEFAULT_SONNET_MODEL = "deepseek-v4-pro[1m]"
-$env:ANTHROPIC_DEFAULT_HAIKU_MODEL = "deepseek-v4-flash"
-$env:CLAUDE_CODE_SUBAGENT_MODEL = "deepseek-v4-flash"
+# DeepSeek-V4.1-Flash (released 2026-09-10) replaced the old two-model split
+# (deepseek-v4-pro primary / deepseek-v4-flash fast tier) with one canonical
+# model, deepseek-flash, used at two different context-window settings. The
+# retired deepseek-v4-flash / deepseek-v4-flash-vision-exp IDs only alias to
+# it temporarily — don't reintroduce them here.
+#
+# "[1m]" is a real, load-bearing Claude Code convention, not doc noise — it
+# unlocks the real context window. Re-verified for deepseek-flash[1m] on
+# 2026-09-12 (macOS, mirrored here) the same way as before (wire inspection,
+# not doc paraphrase): see docs/sources.md. No "flash[1m]"/"haiku[1m]"
+# variant exists, so that tier below correctly has no suffix.
+$env:ANTHROPIC_MODEL = "deepseek-flash[1m]"
+$env:ANTHROPIC_DEFAULT_OPUS_MODEL = "deepseek-flash[1m]"
+$env:ANTHROPIC_DEFAULT_SONNET_MODEL = "deepseek-flash[1m]"
+$env:ANTHROPIC_DEFAULT_HAIKU_MODEL = "deepseek-flash"
+$env:CLAUDE_CODE_SUBAGENT_MODEL = "deepseek-flash"
 $env:CLAUDE_CODE_EFFORT_LEVEL = "max"
 $env:CLAUDE_CODE_AUTO_COMPACT_WINDOW = "786432"
 
@@ -65,6 +72,13 @@ $env:CLAUDE_CODE_SUBPROCESS_ENV_SCRUB = $deepseekEnvScrub
 # switchModelsOnFlag:false mitigates an observed DeepSeek model-id write into
 # NORMAL settings.json. It held across repeated tests but is not a guarantee;
 # verify the file after use. Details: docs/sources.md.
-$deepseekSettings = '{"switchModelsOnFlag":false,"modelPicker":{"replaceBuiltInOptions":true,"options":[{"model":"deepseek-v4-pro[1m]","label":"DeepSeek V4 Pro","description":"High-capability DeepSeek model, 1M context"},{"model":"deepseek-v4-flash","label":"DeepSeek V4 Flash","description":"Fast/lightweight DeepSeek model"}]}}'
+#
+# Only deepseek-flash variants are listed — DeepSeek's own current Claude
+# Code integration guide no longer documents deepseek-v4-pro for this path
+# (it's still an independently served model via the API in general, just not
+# part of the official Claude Code setup as of 2026-09-12). Don't add it back
+# here without first re-verifying it against current official guidance; a
+# smaller, truthful picker beats a misleading one.
+$deepseekSettings = '{"switchModelsOnFlag":false,"modelPicker":{"replaceBuiltInOptions":true,"options":[{"model":"deepseek-flash[1m]","label":"DeepSeek V4.1 Flash","description":"Primary DeepSeek model, native multimodal, 1M context"},{"model":"deepseek-flash","label":"DeepSeek V4.1 Flash (fast)","description":"Same model, standard context window — faster/cheaper for short tasks"}]}}'
 
 claude --settings $deepseekSettings @args

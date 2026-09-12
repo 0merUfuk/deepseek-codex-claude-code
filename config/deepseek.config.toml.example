@@ -2,7 +2,7 @@
 # Current Codex --profile behavior layers this file over ~/.codex/config.toml.
 # Re-check current Codex + DeepSeek docs before use.
 
-model = "deepseek-v4-flash"
+model = "deepseek-flash"
 model_provider = "deepseek"
 model_reasoning_effort = "high"
 

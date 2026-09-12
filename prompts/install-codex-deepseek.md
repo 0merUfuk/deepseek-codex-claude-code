@@ -66,7 +66,7 @@ It auto-detects macOS (`security find-generic-password`) vs. Linux (`secret-tool
 Create `~/.codex/deepseek.config.toml` using current supported fields. At the time this prompt was written, the intended structure is:
 
 ```toml
-model = "deepseek-v4-flash"
+model = "deepseek-flash"
 model_provider = "deepseek"
 model_reasoning_effort = "high"
 model_catalog_json = "~/.codex/deepseek.models.json"

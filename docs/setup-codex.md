@@ -12,6 +12,8 @@ The public reproduction below also uses Codex's current command-backed provider 
 
 **Platform status:** the macOS and Windows paths are verified end to end (see [docs/sources.md](sources.md)) — Windows independently, by someone other than the author. The Linux path follows the same design and uses well-documented OS APIs, but hasn't been run on a Linux machine as part of preparing this kit — verify each step yourself the first time, the same way macOS and Windows were.
 
+**DeepSeek-V4.1-Flash migration (2026-09-12):** the `deepseek-flash` model and refreshed catalog below were live-tested end to end on **macOS only** — a real request through `codex --profile deepseek` with a freshly re-fetched, byte-verified model catalog, confirmed via the DeepSeek dashboard. The Windows and Linux launcher scripts were updated in parity but **not independently re-tested** for this migration — their prior V4-era verification (2026-08-31) does not carry forward to the new model ID on its own; treat those platforms as unverified for `deepseek-flash` specifically until someone runs the steps below there.
+
 ## 0. Preconditions
 
 You should already have:
@@ -126,7 +128,7 @@ cp config/deepseek.config.toml.example ~/.codex/deepseek.config.toml
 The profile contains the DeepSeek model selection and custom provider definition:
 
 ```toml
-model = "deepseek-v4-flash"
+model = "deepseek-flash"
 model_provider = "deepseek"
 model_reasoning_effort = "high"
 model_catalog_json = "~/.codex/deepseek.models.json"

@@ -1,6 +1,6 @@
 # Sources and verification date
 
-Last verified: **2026-08-30** (macOS), **2026-08-31** (Windows).
+Last verified: **2026-08-30** (macOS, V4-era models), **2026-08-31** (Windows, V4-era models), **2026-09-12** (macOS, DeepSeek-V4.1-Flash migration — see dated section below).
 
 Provider/tool integrations change quickly. Re-check these sources before installation or publication.
 
@@ -10,8 +10,41 @@ Provider/tool integrations change quickly. Re-check these sources before install
 - Claude Code integration: https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code/
 - Models & pricing: https://api-docs.deepseek.com/quick_start/pricing/
 - Anthropic-compatible API guide: https://api-docs.deepseek.com/guides/anthropic_api/
+- Change log: https://api-docs.deepseek.com/updates/
+- V4.1-Flash announcement: https://www.deepseek.com/en/news/deepseek-v4-1-flash/ (the changelog entry above is the more current/authoritative of the two where they disagree — see 2026-09-12 section)
 
-**V4 Pro works fine with Codex's Responses API.** DeepSeek's official Codex model catalog (`~/.codex/deepseek.models.json`, fetched via their own setup script — see below) marks `deepseek-v4-pro` `supported_in_api: true` with the same `low`/`high`/`max` reasoning-effort levels as `deepseek-v4-flash`, and it's been used successfully through this kit's Codex profile. This kit's example config defaults to `deepseek-v4-flash` as a choice, not a workaround — swap `model = "deepseek-v4-pro"` in `~/.codex/deepseek.config.toml` if you want the larger model.
+**V4 Pro works fine with Codex's Responses API.** DeepSeek's official Codex model catalog (`~/.codex/deepseek.models.json`, fetched via their own setup script — see below) marks `deepseek-v4-pro` `supported_in_api: true` with the same `low`/`high`/`max` reasoning-effort levels as `deepseek-flash`, and it's been used successfully through this kit's Codex profile. This kit's example config defaults to `deepseek-flash` as a choice, not a workaround — swap `model = "deepseek-v4-pro"` in `~/.codex/deepseek.config.toml` if you want the other one.
+
+## 2026-09-12 — DeepSeek-V4.1-Flash migration, verified
+
+DeepSeek released DeepSeek-V4.1-Flash on 2026-09-10. This kit migrated to it and re-verified both harness paths on macOS. Full detail:
+
+**Model lifecycle — cross-checked against three live official sources, not one.** Canonical API model ID: `deepseek-flash`. `deepseek-v4-flash` and `deepseek-v4-flash-vision-exp` are retired; those IDs are documented as "temporarily routed" to V4.1-Flash — treat them as compatibility aliases, not active models, and don't add them back to any current-facing file. Confirmed identically across the official pricing page (`api-docs.deepseek.com/quick_start/pricing/`), the raw changelog (`api-docs.deepseek.com/updates/`, fetched with `curl` and parsed as plain text, not through a summarizer — same discipline this kit already used for the Codex setup script), and the official Claude Code / Codex integration guides.
+
+**V4-Pro status — the original announcement was superseded, caught by re-checking multiple sources instead of trusting one.** DeepSeek's V4.1-Flash announcement blog post (`deepseek.com/en/news/...`) states requests to `deepseek-v4-pro` would route to V4.1-Flash starting 2026-09-14 04:00 UTC. The official, continuously-updated changelog (`api-docs.deepseek.com/updates/`) — dated the same day as the release, 2026-09-10 — contains a reversal of that exact plan: *"In response to user demand, we have decided to continue providing API services for DeepSeek V4 Pro after September 14, 2026, with the billing method remaining unchanged."* The current pricing page independently confirms `deepseek-v4-pro` (version `DeepSeek-V4-Pro-0813`) as a live, independently served model, not a routed alias. Where the static announcement and the live changelog/pricing page disagreed, the live sources were treated as authoritative — this is exactly the kind of provider-decision reversal this kit's docs were told to watch for rather than assume away.
+
+**Codex model catalog — re-fetched as raw bytes, not trusted from a stale local copy.** The locally cached `~/.codex/deepseek.models.json` predated the release (fetched 2026-08-29) and had no `deepseek-flash` entry. Re-fetched DeepSeek's official one-line setup script (`https://cdn.deepseek.com/api-docs/codex-deepseek-setup-en.sh`) via `curl` to a local file, read as plain text (not executed, not summarized), and extracted the `write_models_json()` heredoc directly — the same provenance discipline documented below under "A note on verifying vendor-provided content." The script's own validation logic (`check_models_json`) requires the catalog to contain exactly two models, `deepseek-flash` and `deepseek-v4-pro` — confirming both are the officially intended catalog, not one superseding the other. Extracted metadata:
+
+| slug | display_name | context_window | input_modalities | reasoning levels | minimal_client_version |
+|---|---|---|---|---|---|
+| `deepseek-flash` | DeepSeek-Flash | 1,048,576 | text, image | low / high / max | 0.144.0 |
+| `deepseek-v4-pro` | DeepSeek-V4-Pro | 1,048,576 | text only | low / high / max | 0.144.0 |
+
+Installed Codex version at verification time: `codex-cli 0.154.0` — above the stated minimum.
+
+**Codex live test.** `codex exec -p deepseek -m deepseek-flash "..."` against the refreshed catalog: status line showed `model: deepseek-flash`, `provider: deepseek`; the model returned the exact requested string; real usage appeared on the DeepSeek dashboard (16,912 tokens for the text test). Normal `codex` (base `~/.codex/config.toml`) was not touched — only the DeepSeek-profile-scoped catalog file was refreshed, and the model was selected via `-m` override rather than editing the profile TOML during the test.
+
+**Claude Code live test — wire-level, same methodology as the original `[1m]` verification.** `ANTHROPIC_LOG=debug` on a real request with `ANTHROPIC_MODEL=deepseek-flash[1m]` showed the request body carrying plain `model: "deepseek-flash"` (suffix stripped before the wire, as before) and the response headers gained `"anthropic-beta": "...,context-1m-2025-08-07,..."` as a direct result of the suffix being present — functionally identical behavior to the old `deepseek-v4-pro[1m]` suffix. Response was a real 200 with the exact requested text returned, using an isolated `CLAUDE_CONFIG_DIR` (normal `~/.claude/settings.json`'s `model` field, `opus[1m]`, was unaffected).
+
+**New, minor finding: a cosmetic `unrecognized_model` log line.** The same live request also logged `[claude-code:unrecognized_model] {"model":"deepseek-flash[1m]","query_source":"sdk"}`. Claude Code's built-in alias list only recognizes its own native families (`sonnet[1m]`/`opus[1m]`/`fable[1m]`), so any third-party `[1m]`-suffixed model string triggers this log line — it is **not** evidence the context-window handling failed; the beta-header evidence above confirms the suffix is still functionally honored. Recorded here so a future maintainer doesn't mistake a log line for a functional regression, and doesn't need to re-derive this the hard way.
+
+**Multimodal — tested per harness, not assumed from the model's own capability claim.** Generated a tiny local solid-red PNG and tested each harness separately, per the distinction between "model capability" and "harness-integration verified capability":
+- **Claude Code: cleanly verified.** `claude -p "Read the image file at ... using your Read tool, then reply with ... the solid color"` under the DeepSeek path returned `Red` — Claude Code's Read tool hands image bytes to the model directly as a multimodal content block (it does not write an inspection script for images), so this is a clean signal the image actually reached DeepSeek.
+- **Codex: inconclusive by this test, documented honestly rather than overclaimed.** `codex exec -p deepseek -m deepseek-flash --image ... "..."` also returned the correct color, but the agent's own transcript showed it solved the task by writing and running a Python/PIL script to inspect the image file, not necessarily by using native vision. Codex's official catalog declares `input_modalities: ["text","image"]` for `deepseek-flash`, and the CLI does have an `--image` flag, but this specific test does not cleanly isolate whether raw image bytes were forwarded to the model as opposed to the agent solving the task through its own tool loop. Treat Codex + DeepSeek multimodal as model-capability-confirmed but not harness-integration-verified by this kit; a cleaner test would need to constrain the agent's tool access, which wasn't done here.
+
+**Claude Code model picker — deliberately shrunk, not just relabeled.** DeepSeek's own current Claude Code integration guide only documents `deepseek-flash[1m]` / `deepseek-flash` — it no longer lists `deepseek-v4-pro` for this harness at all, even though `deepseek-v4-pro` remains independently served via the API in general (confirmed above). The launcher's `modelPicker` now offers only the two `deepseek-flash` rows. This is a deliberate "smaller, truthful picker" choice, not an oversight — re-add `deepseek-v4-pro` only after confirming current official guidance documents it for Claude Code again.
+
+**What this migration did NOT verify.** Windows and Linux were not re-tested for `deepseek-flash` — the launcher scripts were updated in parity with the macOS/bash version (same structure, same logic, mirrored strings) but that is a code-parity claim, not an execution claim. Their prior V4-era verification (2026-08-31, Windows; never run, Linux) does not carry forward to the new model automatically. Pricing was not independently re-verified in detail (out of scope for this kit, which does not embed a live price table); the general order-of-magnitude reduction mentioned in third-party coverage was not treated as load-bearing for anything in this repository.
 
 ## OpenAI Codex
 

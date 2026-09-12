@@ -73,16 +73,18 @@ DeepSeek documents something close to:
 
 ```text
 ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic
-ANTHROPIC_MODEL=deepseek-v4-pro[1m]
-ANTHROPIC_DEFAULT_OPUS_MODEL=deepseek-v4-pro[1m]
-ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-v4-pro[1m]
-ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-v4-flash
-CLAUDE_CODE_SUBAGENT_MODEL=deepseek-v4-flash
+ANTHROPIC_MODEL=deepseek-flash[1m]
+ANTHROPIC_DEFAULT_OPUS_MODEL=deepseek-flash[1m]
+ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-flash[1m]
+ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-flash
+CLAUDE_CODE_SUBAGENT_MODEL=deepseek-flash
 CLAUDE_CODE_EFFORT_LEVEL=max
 CLAUDE_CODE_AUTO_COMPACT_WINDOW=786432
 ```
 
-**The `[1m]` suffix is real and load-bearing, not doc noise** — it's a Claude Code client-side convention that unlocks the model's real ~1,048,576-token context window (without it, Claude Code assumes 200,000 tokens and auto-compacts far earlier than `CLAUDE_CODE_AUTO_COMPACT_WINDOW` above intends). Keep it only on the Opus/Sonnet-tier lines; no such variant exists for Haiku/flash. Verified on macOS by checking the wire, not the docs — see [docs/sources.md](sources.md) for how, and reproduce it yourself if you want to confirm on Linux/Windows:
+**As of DeepSeek-V4.1-Flash (released 2026-09-10), this is one model at two context-window settings, not two models.** Before this release, the primary tier used `deepseek-v4-pro` and the fast tier used `deepseek-v4-flash` — two genuinely different models. DeepSeek's official Claude Code integration guide now uses `deepseek-flash` for both tiers, differing only in the `[1m]` suffix; it no longer documents `deepseek-v4-pro` for this path at all (it's still served independently via the API in general — see [docs/sources.md](sources.md) — just not part of the current official Claude Code setup).
+
+**The `[1m]` suffix is real and load-bearing, not doc noise** — it's a Claude Code client-side convention that unlocks the model's real ~1,048,576-token context window (without it, Claude Code assumes 200,000 tokens and auto-compacts far earlier than `CLAUDE_CODE_AUTO_COMPACT_WINDOW` above intends). Keep it only on the Opus/Sonnet-tier lines; no such variant exists for Haiku/flash. Verified on macOS by checking the wire, not the docs, both for the original `deepseek-v4-pro[1m]` and re-verified for `deepseek-flash[1m]` on 2026-09-12 — see [docs/sources.md](sources.md) for how (including a minor cosmetic `unrecognized_model` log line that does **not** affect the context-window behavior), and reproduce it yourself if you want to confirm on Linux/Windows:
 
 ```bash
 ANTHROPIC_LOG=debug claude-deepseek -p "hi" 2>&1 | grep -E "model:|anthropic-beta"
@@ -110,10 +112,12 @@ The launcher does this with a session-scoped `modelPicker` setting via `--settin
 
 ```bash
 exec claude --settings '{"switchModelsOnFlag":false,"modelPicker":{"replaceBuiltInOptions":true,"options":[
-  {"model":"deepseek-v4-pro[1m]","label":"DeepSeek V4 Pro","description":"High-capability DeepSeek model, 1M context"},
-  {"model":"deepseek-v4-flash","label":"DeepSeek V4 Flash","description":"Fast/lightweight DeepSeek model"}
+  {"model":"deepseek-flash[1m]","label":"DeepSeek V4.1 Flash","description":"Primary DeepSeek model, native multimodal, 1M context"},
+  {"model":"deepseek-flash","label":"DeepSeek V4.1 Flash (fast)","description":"Same model, standard context window — faster/cheaper for short tasks"}
 ]}}' "$@"
 ```
+
+Only two rows now, both `deepseek-flash` — `deepseek-v4-pro` is dropped from this picker because DeepSeek's own current Claude Code guide no longer documents it here (see above). If you want to try it anyway, that's now an undocumented combination for this specific harness; verify it yourself before relying on it rather than assuming it still works the way it used to.
 
 (Same payload on Windows, via `claude --settings $deepseekSettings @args` in `claude-deepseek.ps1`.)
 
@@ -162,7 +166,7 @@ profile-v2 layer                process-scoped env
     |                                 |
 Responses API                  Anthropic-compatible API
     |                                 |
-    +---------- DeepSeek V4 ----------+
+    +----------- DeepSeek ------------+
 ```
 
 That difference is useful for the later experiment: hold the backend approximately constant and examine what changes when the harness changes.
